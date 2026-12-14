@@ -1,0 +1,9 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+descargas/
+miniaturas/
+historial.json
+configuracion.json
+descargador.log
