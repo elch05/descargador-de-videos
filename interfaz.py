@@ -98,8 +98,7 @@ class FilaDescarga(ctk.CTkFrame):
         self.boton_volver_a_descargar = ctk.CTkButton(
             self, text="Volver a descargar", width=140, command=self.volver_a_descargar
         )
-        # destroy() es un metodo que la fila hereda de CTkFrame: la borra de la
-        # ventana junto con todo lo que tiene adentro.
+
         self.boton_cerrar = ctk.CTkButton(
             self,
             text="X",
@@ -108,7 +107,7 @@ class FilaDescarga(ctk.CTkFrame):
             fg_color="transparent",
             hover_color=COLOR_ERROR,
             border_width=1,
-            command=self.destroy,
+            command=self.cerrar,
         )
 
         # VISUALIZACION DE LA GRILLA COMO REFERNCIA:
@@ -178,12 +177,13 @@ class FilaDescarga(ctk.CTkFrame):
         self.mostrar_descargado(ruta_archivo)
         self.etiqueta_estado.configure(text="Archivo no encontrado", text_color=COLOR_GRIS)
         self.boton_abrir_carpeta.configure(state="disabled")
+        self.boton_cerrar.grid(row=0, column=4, rowspan=4, padx=(0, 10))
 
     def mostrar_error(self, mensaje: str) -> None:
         """Muestra el mensaje de error en rojo."""
         self.barra_progreso.grid_remove()
         self.etiqueta_estado.configure(text=mensaje, text_color=COLOR_ERROR)
-        self.boton_cerrar.grid(row=0, column=3, rowspan=4, padx=(0, 10))
+        self.boton_cerrar.grid(row=0, column=4, rowspan=4, padx=(0, 10))
 
     def abrir_carpeta(self) -> None:
         """Abre el explorador de archivos en la carpeta donde quedo el video."""
@@ -204,6 +204,18 @@ class FilaDescarga(ctk.CTkFrame):
                 subprocess.run(["xdg-open", carpeta], check=False)
         except OSError as error:
             logging.error("No se pudo abrir la carpeta %s: %s", carpeta, error)
+
+    def cerrar(self) -> None:
+        """Saca la fila de la lista.
+
+        Si la fila es de un archivo que ya no esta, tambien lo saca del
+        historial, para que no vuelva a aparecer al abrir el programa.
+        """
+        if self.ruta_archivo != "":
+            historial.quitar_entrada(self.ruta_archivo)
+        # destroy() es un metodo que la fila hereda de CTkFrame: la borra de la
+        # ventana junto con todo lo que tiene adentro.
+        self.destroy()
 
     def volver_a_descargar(self) -> None:
         """Le pide a la ventana que descargue otra vez el link de esta fila."""

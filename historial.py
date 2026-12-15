@@ -106,6 +106,24 @@ def agregar_entrada(entrada: dict) -> list:
     return entradas
 
 
+def quitar_entrada(ruta_archivo: str) -> None:
+    """Saca del historial las entradas de un archivo y borra su miniatura si nadie mas la usa."""
+    entradas_anteriores = cargar_historial()
+
+    entradas = []
+    entradas_descartadas = []
+    for entrada in entradas_anteriores:
+        if mismo_archivo(entrada["archivo"], ruta_archivo):
+            entradas_descartadas.append(entrada)
+        else:
+            entradas.append(entrada)
+
+    for entrada_descartada in entradas_descartadas:
+        borrar_miniatura(entrada_descartada["miniatura"], entradas)
+
+    guardar_historial(entradas)
+
+
 def archivo_sigue_existiendo(ruta: str) -> bool:
     """Indica si el archivo descargado todavia esta donde se guardo."""
     return os.path.isfile(ruta)
