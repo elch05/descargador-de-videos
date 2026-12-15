@@ -5,7 +5,7 @@ import os
 import subprocess
 import sys
 from datetime import datetime
-from tkinter import filedialog
+from tkinter import Event, filedialog
 from typing import Callable
 
 import customtkinter as ctk
@@ -24,6 +24,7 @@ ANCHO_TEXTO_FILA = 380
 COLOR_ERROR = "#E5484D"
 COLOR_GRIS = "gray50"
 ICONO_CARPETA = "\U0001F4C1"
+ICONO_REFRESCAR = "\U0001F504"
 SEPARACION_FILAS = 5
 
 
@@ -168,7 +169,6 @@ class FilaDescarga(ctk.CTkFrame):
         self.ruta_archivo = ruta_archivo
         self.barra_progreso.grid_remove()
         self.etiqueta_estado.configure(text="Descargado")
-        self.boton_abrir_carpeta.configure(state="normal")
         self.boton_abrir_carpeta.grid(row=0, column=2, rowspan=4, padx=(0, 5))
         self.boton_volver_a_descargar.grid(row=0, column=3, rowspan=4, padx=(0, 10))
 
@@ -176,7 +176,7 @@ class FilaDescarga(ctk.CTkFrame):
         """Igual que 'Descargado', pero avisa que el archivo ya no esta."""
         self.mostrar_descargado(ruta_archivo)
         self.etiqueta_estado.configure(text="Archivo no encontrado", text_color=COLOR_GRIS)
-        self.boton_abrir_carpeta.configure(state="disabled")
+        self.boton_abrir_carpeta.grid_remove()
         self.boton_cerrar.grid(row=0, column=4, rowspan=4, padx=(0, 10))
 
     def mostrar_error(self, mensaje: str) -> None:
@@ -251,6 +251,8 @@ class VentanaPrincipal(ctk.CTk):
         self.crear_barra_superior()
         self.crear_lista_descargas()
         self.crear_barra_inferior()
+        # Apretar Enter en el campo hace lo mismo que el boton Descargar.
+        self.campo_link.bind("<Return>", self.al_apretar_enter)
         self.cargar_filas_del_historial()
 
         self.protocol("WM_DELETE_WINDOW", self.al_cerrar_ventana)
@@ -274,6 +276,15 @@ class VentanaPrincipal(ctk.CTk):
             barra_superior, text=self.carpeta_descargas, anchor="w"
         )
         self.etiqueta_carpeta.grid(row=0, column=1, sticky="ew", padx=(10, 0))
+
+        self.boton_refrescar = ctk.CTkButton(
+            barra_superior,
+            text=ICONO_REFRESCAR,
+            width=40,
+            font=ctk.CTkFont(size=18),
+            command=self.refrescar_lista,
+        )
+        self.boton_refrescar.grid(row=0, column=2, padx=(10, 0))
 
     def crear_lista_descargas(self) -> None:
         """Crea la lista con barra de desplazamiento donde van las filas."""
@@ -319,6 +330,16 @@ class VentanaPrincipal(ctk.CTk):
             # El historial ya viene de la mas nueva a la mas vieja, asi que
             # alcanza con ir agregando cada fila abajo de la anterior.
             fila.pack(fill="x", padx=SEPARACION_FILAS, pady=SEPARACION_FILAS)
+
+    def refrescar_lista(self) -> None:
+        """Borra las filas y las vuelve a dibujar desde el historial.
+
+        Sirve para ver si algun archivo se borro o volvio mientras el programa
+        estaba abierto, porque al dibujar cada fila se revisa si su archivo esta.
+        """
+        for fila in self.lista_descargas.pack_slaves():
+            fila.destroy()
+        self.cargar_filas_del_historial()
 
     def agregar_fila_arriba(self, url: str) -> FilaDescarga:
         """Crea una fila nueva y la ubica primera en la lista."""
@@ -372,11 +393,13 @@ class VentanaPrincipal(ctk.CTk):
         self.descargando = True
         self.boton_descargar.configure(state="disabled")
         self.boton_carpeta.configure(state="disabled")
+        self.boton_refrescar.configure(state="disabled")
 
     def desbloquear_controles(self) -> None:
         """Vuelve a habilitar los botones cuando termina la descarga."""
         self.descargando = False
         self.boton_carpeta.configure(state="normal")
+        self.boton_refrescar.configure(state="normal")
         # El boton Descargar vuelve solo si quedo un link escrito en el campo.
         self.actualizar_boton_descargar()
 
@@ -385,6 +408,14 @@ class VentanaPrincipal(ctk.CTk):
         url = self.texto_link.get().strip()
         self.texto_link.set("")
         self.descargar(url)
+
+    def al_apretar_enter(self, evento: Event) -> None:
+        """Hace lo mismo que apretar el boton Descargar.
+
+        invoke() no hace nada si el boton esta deshabilitado: con el campo
+        vacio o durante una descarga, Enter no dispara nada.
+        """
+        self.boton_descargar.invoke()
 
     def descargar(self, url: str) -> None:
         """Descarga un link de punta a punta, mostrando el avance en una fila nueva.
