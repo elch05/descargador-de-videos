@@ -66,7 +66,8 @@ def obtener_informacion(url: str) -> dict:
     """
     opciones = {
         # quiet hace que no salte nada en la terminal.
-        # noplaylist hace que solo descargue el video del link aunque en la url este una playlist adjunta.
+        # noplaylist hace que solo descargue el video del link aunque
+        # en la url este una playlist adjunta.
         "quiet": True,
         "noplaylist": True,
     }
